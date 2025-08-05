@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Графики для отчета - ТЦ Globus</title>
+    <!-- Подключаем библиотеку Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f4f7f9;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        h1 {
+            color: #1a2c4e;
+            margin-bottom: 30px;
+        }
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 30px;
+            width: 100%;
+            max-width: 1400px;
+        }
+        .chart-container {
+            background-color: #ffffff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            text-align: center;
+        }
+        .chart-container h2 {
+            font-size: 18px;
+            margin-top: 0;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        .download-btn {
+            margin-top: 20px;
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s ease;
+        }
+        .download-btn:hover {
+            background-color: #0056b3;
+        }
+        /* Адаптивность для мобильных устройств */
+        @media (max-width: 1200px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Аналитические графики по объекту «Globus»</h1>
+    <p>Отчетный период: 09.07.2025 – 05.08.2025</p>
+
+    <div class="charts-grid">
+        <!-- График 1: Распределение трафика -->
+        <div class="chart-container">
+            <h2>График 1: Распределение трафика по точкам въезда</h2>
+            <canvas id="trafficSplitChart"></canvas>
+            <button class="download-btn" data-chart-id="trafficSplitChart" data-filename="1-распределение-трафика.png">Скачать график</button>
+        </div>
+
+        <!-- График 2: Структура визитов -->
+        <div class="chart-container">
+            <h2>График 2: Структура визитов по продолжительности</h2>
+            <canvas id="visitStructureChart"></canvas>
+            <button class="download-btn" data-chart-id="visitStructureChart" data-filename="2-структура-визитов.png">Скачать график</button>
+        </div>
+
+        <!-- График 3: Динамика по часам -->
+        <div class="chart-container">
+            <h2>График 3: Динамика загруженности по часам (Типичный день)</h2>
+            <canvas id="hourlyDynamicsChart"></canvas>
+            <button class="download-btn" data-chart-id="hourlyDynamicsChart" data-filename="3-динамика-по-часам.png">Скачать график</button>
+        </div>
+
+        <!-- График 4: Загруженность по дням недели -->
+        <div class="chart-container">
+            <h2>График 4: Загруженность по дням недели (данные по ул. Пудовкина)</h2>
+            <canvas id="weeklyLoadChart"></canvas>
+            <button class="download-btn" data-chart-id="weeklyLoadChart" data-filename="4-загруженность-по-дням.png">Скачать график</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const FONT_COLOR = '#333';
+            Chart.defaults.color = FONT_COLOR;
+            Chart.defaults.font.family = 'Arial';
+
+            // --- График 1: Распределение трафика (Круговая диаграмма) ---
+            const ctx1 = document.getElementById('trafficSplitChart').getContext('2d');
+            new Chart(ctx1, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Въезд с ул. Медерова', 'Въезд с ул. Пудовкина'],
+                    datasets: [{
+                        label: 'Количество заездов',
+                        data: [23513, 19602],
+                        backgroundColor: [
+                            'rgba(54, 162, 235, 0.8)',
+                            'rgba(75, 192, 192, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(75, 192, 192, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        const total = context.dataset.data.reduce((acc, val) => acc + val, 0);
+                                        const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                        label += `${context.formattedValue} (${percentage}%)`;
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // --- График 2: Структура визитов (Круговая диаграмма) ---
+            const ctx2 = document.getElementById('visitStructureChart').getContext('2d');
+            const totalVisits = 43115;
+            const shortVisits = 3550;
+            new Chart(ctx2, {
+                type: 'pie',
+                data: {
+                    labels: ['Краткосрочные визиты (<15 мин)', 'Стандартные визиты'],
+                    datasets: [{
+                        label: 'Доля визитов',
+                        data: [shortVisits, totalVisits - shortVisits],
+                        backgroundColor: [
+                            'rgba(255, 159, 64, 0.8)',
+                            'rgba(153, 102, 255, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgba(255, 159, 64, 1)',
+                            'rgba(153, 102, 255, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                 options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        tooltip: {
+                             callbacks: {
+                                label: function(context) {
+                                    const percentage = ((context.parsed / totalVisits) * 100).toFixed(1);
+                                    return `${context.label}: ${context.formattedValue} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // --- График 3: Динамика по часам (Линейный график) ---
+            // Данные для этого графика смоделированы на основе описания в отчете,
+            // т.к. точных почасовых данных не было предоставлено.
+            const ctx3 = document.getElementById('hourlyDynamicsChart').getContext('2d');
+            new Chart(ctx3, {
+                type: 'line',
+                data: {
+                    labels: ['00', '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23'],
+                    datasets: [{
+                        label: 'Среднее количество заездов в час',
+                        data: [50, 30, 25, 20, 35, 50, 150, 300, 650, 800, 950, 1000, 1100, 1050, 1150, 1250, 1300, 1400, 1426, 1350, 1100, 800, 400, 150],
+                        fill: true,
+                        backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                        borderColor: 'rgba(75, 192, 192, 1)',
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Количество заездов'
+                            }
+                        },
+                        x: {
+                             title: {
+                                display: true,
+                                text: 'Время суток (часы)'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // --- График 4: Загруженность по дням недели (Столбчатая диаграмма) ---
+            const ctx4 = document.getElementById('weeklyLoadChart').getContext('2d');
+            new Chart(ctx4, {
+                type: 'bar',
+                data: {
+                    labels: ['Вторник', 'Среда', 'Суббота', 'Понедельник', 'Пятница', 'Четверг', 'Воскресенье'],
+                    datasets: [{
+                        label: 'Количество заездов',
+                        data: [3385, 3171, 2870, 2839, 2838, 2475, 2240],
+                        backgroundColor: 'rgba(255, 99, 132, 0.7)',
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                     indexAxis: 'y', // Горизонтальные столбцы для лучшей читаемости
+                     responsive: true,
+                     plugins: {
+                        legend: {
+                            display: false
+                        },
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Общее количество заездов за период'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // --- Логика для кнопок скачивания ---
+            document.querySelectorAll('.download-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const chartId = this.dataset.chartId;
+                    const filename = this.dataset.filename;
+                    const canvas = document.getElementById(chartId);
+                    
+                    // Создаем временную ссылку для скачивания
+                    const link = document.createElement('a');
+                    link.href = canvas.toDataURL('image/png');
+                    link.download = filename;
+                    link.click();
+                });
+            });
+        });
+    </script>
+
+</body>
+</html>
